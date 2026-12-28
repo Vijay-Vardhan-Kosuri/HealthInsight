@@ -1,0 +1,111 @@
+name: HealthInsight CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-and-ml:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: healthinsight_test
+          POSTGRES_USER: healthinsight_user
+          POSTGRES_PASSWORD: healthinsight_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.testing
+      CI_POSTGRES: "True"
+      POSTGRES_DB: healthinsight_test
+      POSTGRES_USER: healthinsight_user
+      POSTGRES_PASSWORD: healthinsight_ci_password
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "True"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements/dev.txt
+
+      - name: Run backend linting (ruff)
+        run: ruff check backend ml
+
+      - name: Run backend type checks (mypy)
+        run: |
+          cd backend
+          mypy apps common config --ignore-missing-imports
+
+      - name: Run Django system checks & migrations
+        run: |
+          cd backend
+          python manage.py check
+          python manage.py migrate
+
+      - name: Run backend & ML test suite with coverage
+        run: |
+          pytest backend/tests ml/tests --cov=backend/apps --cov=backend/common --cov=ml --cov-report=xml --cov-report=term-missing
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: |
+          cd frontend
+          npm ci
+
+      - name: Run TypeScript type check
+        run: |
+          cd frontend
+          npm run typecheck
+
+      - name: Run frontend unit & component tests
+        run: |
+          cd frontend
+          npm test
+
+      - name: Build production frontend bundle
+        run: |
+          cd frontend
+          npm run build
