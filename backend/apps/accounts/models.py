@@ -117,8 +117,12 @@ class User(AbstractBaseUser, PermissionsMixin, UUIDTimeStampedModel):
         )
 
     def get_role_codes(self) -> list[str]:
+        from apps.rbac.models import UserRole
+
         return list(
-            self.user_roles.filter(role__is_active=True).values_list("role__code", flat=True)
+            UserRole.objects.filter(user=self, role__is_active=True).values_list(
+                "role__code", flat=True
+            )
         )
 
     def get_permission_codes(self) -> list[str]:

@@ -1,4 +1,6 @@
 """Serializers for authentication, profile management, MFA, and user administration."""
+import secrets
+
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
@@ -167,7 +169,7 @@ class AdminUserCreateUpdateSerializer(serializers.ModelSerializer):
         role_codes = validated_data.pop("role_codes", ["patient"])
         user = User.objects.create_user(
             email=validated_data.pop("email"),
-            password=password or User.objects.make_random_password(),
+            password=password or secrets.token_urlsafe(16),
             **validated_data,
         )
         self._assign_roles(user, role_codes)

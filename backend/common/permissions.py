@@ -61,8 +61,9 @@ class HasRBACPermission(BasePermission):
             return False
         perm_map = getattr(view, "rbac_permissions", None)
         if isinstance(perm_map, dict):
-            action = getattr(view, "action", None) or request.method.lower()
-            required = perm_map.get(action) or perm_map.get(request.method.lower())
+            method = (request.method or "GET").lower()
+            action = getattr(view, "action", None) or method
+            required = perm_map.get(action) or perm_map.get(method)
             if not required:
                 return True
             if isinstance(required, str):

@@ -1,6 +1,7 @@
 """HL7 FHIR R4 resource mapper for interoperable patient health record export."""
 from typing import Any
 
+from apps.clinical_records.models import Allergy, ClinicalObservation, PatientCondition
 from apps.patients.models import Patient
 
 
@@ -30,7 +31,7 @@ def patient_to_fhir_bundle(patient: Patient) -> dict[str, Any]:
     }
     entries.append({"resource": fhir_patient})
 
-    for pc in patient.conditions.select_related("condition").all():
+    for pc in PatientCondition.objects.filter(patient=patient).select_related("condition"):
         entries.append(
             {
                 "resource": {
@@ -51,7 +52,7 @@ def patient_to_fhir_bundle(patient: Patient) -> dict[str, Any]:
             }
         )
 
-    for obs in patient.observations.all()[:20]:
+    for obs in ClinicalObservation.objects.filter(patient=patient)[:20]:
         if obs.systolic_bp is not None and obs.diastolic_bp is not None:
             entries.append(
                 {
@@ -76,7 +77,7 @@ def patient_to_fhir_bundle(patient: Patient) -> dict[str, Any]:
                 }
             )
 
-    for al in patient.allergies.filter(is_active=True):
+    for al in Allergy.objects.filter(patient=patient, is_active=True):
         entries.append(
             {
                 "resource": {

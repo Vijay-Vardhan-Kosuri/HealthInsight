@@ -1,4 +1,6 @@
 """Authentication, MFA, profile, and user management API views."""
+from typing import Any
+
 import pyotp
 from common.permissions import (
     ROLE_HOSPITAL_ADMIN,
@@ -493,7 +495,7 @@ class UserViewSet(viewsets.ModelViewSet):
             return qs.filter(organization_id=user.organization_id)
         return qs.none()
 
-    def _ensure_not_modifying_super_admin(self, target_user: User, actor: User) -> None:
+    def _ensure_not_modifying_super_admin(self, target_user: User, actor: Any) -> None:
         if user_has_role(target_user, ROLE_SUPER_ADMIN) and not user_has_role(actor, ROLE_SUPER_ADMIN):
             self.permission_denied(
                 self.request,

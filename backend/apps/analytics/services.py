@@ -206,7 +206,7 @@ def compute_dashboard_analytics(
             corr = np.corrcoef(arr, rowvar=False)
         corr = np.nan_to_num(corr, nan=0.0)
         for i, row_name in enumerate(feature_names):
-            row_dict = {"feature": row_name}
+            row_dict: dict[str, Any] = {"feature": row_name}
             for j, col_name in enumerate(feature_names):
                 row_dict[col_name] = round(float(corr[i, j]), 3)
             correlation_matrix.append(row_dict)

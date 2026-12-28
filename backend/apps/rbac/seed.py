@@ -1,4 +1,6 @@
 """Idempotent RBAC seeder defining the 5 core roles and all module permissions."""
+from typing import Any
+
 from common.permissions import (
     ROLE_DATA_ANALYST,
     ROLE_DOCTOR,
@@ -50,7 +52,7 @@ DEFAULT_PERMISSIONS = [
     ("settings.manage", "Manage Application Settings", "administration", "Configure system, retention, and backup settings."),
 ]
 
-ROLE_DEFINITIONS = [
+ROLE_DEFINITIONS: list[dict[str, Any]] = [
     {
         "code": ROLE_SUPER_ADMIN,
         "name": "Super Admin",

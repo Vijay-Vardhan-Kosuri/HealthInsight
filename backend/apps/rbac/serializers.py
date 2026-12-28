@@ -37,9 +37,9 @@ class RoleSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "is_system_role", "created_at", "updated_at"]
 
-    def get_permissions(self, obj: Role) -> list[dict]:
+    def get_permissions(self, obj: Role) -> list:
         perms = Permission.objects.filter(permission_roles__role=obj).order_by("module", "code")
-        return PermissionSerializer(perms, many=True).data
+        return list(PermissionSerializer(perms, many=True).data)
 
     def create(self, validated_data: dict) -> Role:
         perm_codes = validated_data.pop("permission_codes", [])

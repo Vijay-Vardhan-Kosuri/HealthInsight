@@ -9,6 +9,12 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 from apps.analytics.services import compute_dashboard_analytics
+from apps.clinical_records.models import (
+    Allergy,
+    PatientCondition,
+    PatientMedication,
+    PatientVisit,
+)
 from apps.eda.models import AnalysisJob
 from apps.ml_models.models import ModelVersion
 from apps.patients.models import Patient
@@ -21,6 +27,7 @@ def _build_report_rows(
     report_type: str, user: Any, patient_id: str | None = None
 ) -> tuple[str, list[str], list[list[Any]], dict[str, Any]]:
     """Collect structured rows and summary metadata for a given report type."""
+    rows: list[list[Any]] = []
     if report_type == Report.ReportType.PATIENT_SUMMARY and patient_id:
         patient = Patient.objects.filter(id=patient_id).first()
         if not patient:
@@ -36,10 +43,10 @@ def _build_report_rows(
             ["Blood Pressure", patient.blood_pressure or "N/A"],
             ["Heart Rate", patient.heart_rate or "N/A"],
             ["Status", patient.status],
-            ["Active Conditions", patient.conditions.count()],
-            ["Recorded Allergies", patient.allergies.count()],
-            ["Active Medications", patient.medications.filter(is_active=True).count()],
-            ["Total Visits", patient.visits.count()],
+            ["Active Conditions", PatientCondition.objects.filter(patient=patient).count()],
+            ["Recorded Allergies", Allergy.objects.filter(patient=patient).count()],
+            ["Active Medications", PatientMedication.objects.filter(patient=patient, is_active=True).count()],
+            ["Total Visits", PatientVisit.objects.filter(patient=patient).count()],
         ]
         return title, headers, rows, {"patient_code": patient.patient_code, "rows": rows}
 
@@ -138,11 +145,11 @@ def generate_report_artifact(
 
     safe_slug = report_type.lower()
     if export_format == Report.ExportFormat.CSV:
-        buf = io.StringIO()
-        writer = csv.writer(buf)
+        csv_buf = io.StringIO()
+        writer = csv.writer(csv_buf)
         writer.writerow(headers)
         writer.writerows(rows)
-        report.file.save(f"{safe_slug}_{report.id}.csv", ContentFile(buf.getvalue().encode("utf-8")))
+        report.file.save(f"{safe_slug}_{report.id}.csv", ContentFile(csv_buf.getvalue().encode("utf-8")))
     elif export_format == Report.ExportFormat.XLSX:
         wb = Workbook()
         ws = wb.active
@@ -150,12 +157,12 @@ def generate_report_artifact(
         ws.append(headers)
         for r in rows:
             ws.append([str(c) if c is not None else "" for c in r])
-        buf = io.BytesIO()
-        wb.save(buf)
-        report.file.save(f"{safe_slug}_{report.id}.xlsx", ContentFile(buf.getvalue()))
+        xlsx_buf = io.BytesIO()
+        wb.save(xlsx_buf)
+        report.file.save(f"{safe_slug}_{report.id}.xlsx", ContentFile(xlsx_buf.getvalue()))
     else:
-        buf = io.BytesIO()
-        p = canvas.Canvas(buf, pagesize=A4)
+        pdf_buf = io.BytesIO()
+        p = canvas.Canvas(pdf_buf, pagesize=A4)
         width, height = A4
         y = height - 50
         p.setFont("Helvetica-Bold", 14)
@@ -177,6 +184,6 @@ def generate_report_artifact(
             p.drawString(40, y, line)
             y -= 14
         p.save()
-        report.file.save(f"{safe_slug}_{report.id}.pdf", ContentFile(buf.getvalue()))
+        report.file.save(f"{safe_slug}_{report.id}.pdf", ContentFile(pdf_buf.getvalue()))
 
     return report

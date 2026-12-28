@@ -1,7 +1,7 @@
 """Development settings for HealthInsight."""
 from .base import *  # noqa: F401, F403
+from .base import ALLOWED_HOSTS as _BASE_ALLOWED_HOSTS
 
 DEBUG = True
 
-if not ALLOWED_HOSTS:  # noqa: F405
-    ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
+ALLOWED_HOSTS = _BASE_ALLOWED_HOSTS or ["localhost", "127.0.0.1", "0.0.0.0"]

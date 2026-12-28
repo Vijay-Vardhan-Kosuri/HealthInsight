@@ -65,5 +65,5 @@ class MLModelSerializer(serializers.ModelSerializer):
         ]
 
     def get_latest_version(self, obj: MLModel):
-        v = obj.versions.select_related("metrics").first()
+        v = ModelVersion.objects.filter(ml_model=obj).select_related("metrics").first()
         return ModelVersionSerializer(v).data if v else None

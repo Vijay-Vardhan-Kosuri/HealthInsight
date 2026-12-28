@@ -68,4 +68,4 @@ class AnalysisResult(UUIDTimeStampedModel):
         db_table = "analysis_results"
 
     def __str__(self) -> str:
-        return f"Result for {self.job_id} (Quality: {self.data_quality_score}%)"
+        return f"Result for {self.job.id} (Quality: {self.data_quality_score}%)"
